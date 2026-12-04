@@ -1,0 +1,1007 @@
+%=======================================================================
+%  ECON 5371 — DRAFT PAPER (revised after instructor feedback)
+%
+%     1 Introduction      2 Literature context   3 Data
+%     4 Methodology       5 Results              6 Conclusion
+%
+%  Compile:  pdflatex -> bibtex -> pdflatex -> pdflatex
+%  Requires: mathptmx, geometry, booktabs, graphicx, natbib, hyperref
+%  Keep fig_raw_series.png, fig_psi_by_q.png and fig_irf.png in this folder.
+%=======================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{titlesec}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,urlcolor=black,linkcolor=black,citecolor=black]{hyperref}
+\setlength{\bibsep}{4pt}
+\usepackage{url}
+
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+\titlespacing*{\section}{0pt}{11pt}{5pt}
+\titlespacing*{\subsection}{0pt}{9pt}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\textfloatsep}{11pt}
+\setlength{\intextsep}{11pt}
+
+\begin{document}
+
+%----------------------------------------------------------- title block
+\begin{center}
+\small The University of Texas at El Paso \quad$\vert$\quad Woody Hunt School of
+Business \quad$\vert$\quad Department of Economics and Finance
+
+\vspace{8pt}
+{\large\bfseries Draft Paper}\\[5pt]
+{\large\bfseries Shock Propagation and Forecastability:\\
+Do Different Market Structures Absorb Price Shocks Differently?}\\[3pt]
+{\itshape Evidence from US retail egg and milk prices, 2000 to 2026}
+
+\vspace{8pt}
+{\small
+ECON-5371-001, Econometric Forecasting \quad$\vert$\quad Submitted to
+Dr.\ Nicolas Cachanosky\\
+Sumaiya Akhter Ahona \quad$\vert$\quad Student ID 80843647
+\quad$\vert$\quad \today}
+\end{center}
+
+\vspace{4pt}
+\hrule
+\vspace{8pt}
+
+\begin{quote}
+\small
+\textbf{Abstract.} Egg prices in the United States move far more violently than milk
+prices. This paper asks whether they also differ in how long a shock lasts, which is
+a separate question. I fit ARIMA models to the monthly change in log retail prices
+for eggs and milk from 2000 to 2026 and compare their impulse responses and their
+long run persistence $\psi(1)$. Seasonality turns out to be decisive for the answer.
+Egg price changes have a strong monthly pattern, and once that pattern is modelled
+the apparent reversal in egg prices disappears: $\psi(1)$ rises from 0.56 to 1.20,
+with a bootstrap interval of $[0.98, 1.41]$ that contains one. Milk gives
+$\psi(1) = 1.40$ with an interval of $[1.15, 1.67]$ that does not. So milk shocks are
+amplified in the long run, while egg shocks cannot be told apart from a random walk.
+A lag order sweep shows why the earlier result appeared: with no seasonal control
+$\psi(1)$ for eggs sits above one at every lag order from zero to eight and falls below
+one only at nine and above, so the earlier estimate came from one narrow corner of the
+lag range. A forecast comparison supports the same conclusion, since the model that
+implied reversal never beats a no change forecast by a significant margin, including at
+twelve months, where the reversal was supposed to show up. What does separate these two
+markets is the size of the shock, roughly 6.8 percent against 2.0 percent per month,
+and that is what makes eggs about three times harder to forecast.
+\end{quote}
+
+\vspace{4pt}
+
+%======================================================== 1. INTRODUCTION
+\section{Introduction}
+
+Anyone who shops for groceries in the United States noticed what happened to egg
+prices between 2022 and 2025. The average price of a dozen large Grade A eggs went
+from about \$1.80 to \$6.23 and then fell back under \$2.50. Over the same period a
+gallon of milk moved inside a much narrower range. Both products are refrigerated
+staples, both are sold in the same stores, and both faced the same general food
+inflation. Yet one behaved calmly and the other did not.
+
+The usual way to describe this difference is to say that eggs are more volatile. That
+is true but incomplete. Volatility tells us how large the typical monthly movement is.
+It does not tell us whether a movement lasts. A market could have very large shocks
+that disappear within a year, and another market could have small shocks that never go
+away. From the point of view of a household budget, or of someone forecasting the food
+component of the consumer price index, those two situations are not the same.
+
+This paper asks whether the two markets differ in how long a shock lasts, and whether
+any difference can be traced back to how the markets are organised. The two products
+were chosen because their production structures are close to opposite. A laying hen
+takes about five months to reach production, shell eggs cannot be stored for long, and
+laying flocks can be destroyed quickly by avian influenza. More than 100 million table
+egg layers were removed in the United States between 2022 and 2025 for that reason.
+Milk comes from a much slower system. Dairy herds adjust over several years,
+cooperatives smooth the flow of supply, and federal milk marketing orders set minimum
+prices for several classes of milk.
+
+The measure I use is the long run cumulative impulse response, written $\psi(1)$. It
+says how much of a one unit shock is still in the price level after the dynamics have
+worked themselves out. A value above one means the shock ends up larger than it
+started, a value below one means part of it reverses, and a value of exactly one is a
+random walk in which every shock is permanent. This is the persistence measure of
+\cite{campbell1987}.
+
+The main finding is that persistence does not separate these two markets as cleanly as
+the raw data suggest, and that getting the answer right depends almost entirely on how
+seasonality is handled. Egg price changes follow a strong monthly pattern. If that
+pattern is left in the data and a long moving average is fitted, the model reads the
+pattern as a reversal of shocks and returns $\psi(1)$ well below one. Once monthly
+effects are modelled directly, $\psi(1)$ for eggs is 1.20 with a bootstrap interval of
+$[0.98, 1.41]$, which contains one. Milk gives 1.40 with an interval of $[1.15, 1.67]$,
+which does not. The honest summary is that milk shocks are amplified over time while
+egg shocks are statistically indistinguishable from a random walk.
+
+Two further results support this. A sweep across lag orders shows that with no seasonal
+control $\psi(1)$ for eggs sits above one for every moving average order from zero to
+eight and only drops below one at nine and above, so the earlier estimate came from a
+narrow corner of the lag range rather than from a robust feature of the data. Adding
+monthly dummies pushes that crossing point out to order ten. And a forecast comparison
+shows that the model implying reversal never beats a simple no change forecast by a
+significant margin, which is what we should expect if the reversal it describes is not
+really there.
+
+What does separate the two markets is the size of the shock. A one standard deviation
+disturbance moves the egg price by about 6.8 percent on impact and the milk price by
+about 2.0 percent. That difference is large, precisely estimated, and it is what makes
+eggs roughly three times harder to forecast at every horizon I examine.
+
+The rest of the paper is organised as follows. Section 2 places the question in the
+existing literature. Section 3 describes the data. Section 4 explains the method.
+Section 5 reports the results, and Section 6 concludes.
+
+%========================================================= 2. LITERATURE
+\section{Literature context}
+
+Three strands of work are relevant here, and they are not usually discussed together.
+
+The first is about shock persistence. \cite{boxjenkins1970} introduced the
+autoregressive moving average representation that this paper uses.
+\cite{campbell1987} gave it an economic reading by using the long run sum of the moving
+average weights to ask whether fluctuations in United States output are permanent or
+temporary. Their conclusion was that most of the movement in output is permanent.
+\cite{cochrane1988} studied the same question with a variance ratio method and warned
+that estimates of persistence are very sensitive to which model you choose. That
+warning turns out to be the central issue in this paper, and Section 5.3 is devoted to
+it. This literature has mostly been applied to large macroeconomic aggregates such as
+output or inflation and much less often to individual consumer prices.
+
+The second strand is about forecast evaluation, and its main lesson is humbling.
+\cite{meese1983} showed that structural exchange rate models could not beat a simple
+random walk out of sample. \cite{atkeson2001} found something similar for inflation,
+where a naive forecast beat Phillips curve models. The repeated finding is that when a
+series is dominated by a random walk component, extra modelling effort buys very
+little. \cite{diebold1995} provide the standard way to test whether one forecast is
+really more accurate than another, and \cite{harvey1997} give a correction that matters
+in samples of the size used here. \cite{hyndman2006} introduced the mean absolute
+scaled error, which allows accuracy to be compared across series measured in different
+units. That matters in my case because one series is measured in dollars per dozen and
+the other in dollars per gallon.
+
+These two strands are connected more closely than they first appear. If a series has
+$\psi(1)$ equal to one and no amplification, then it is a random walk, and we should not
+expect any model to beat a no change forecast for it. This gives a way of checking a
+persistence estimate against something observable, which Section 5.5 uses.
+
+The third strand explains why price behaviour differs across goods in the first place.
+\cite{peltzman2000} documented that adjustment speeds differ in systematic ways across
+products. \cite{chavas2004} studied volatility in United States milk markets and the
+role that policy plays in damping it. Work on federal milk marketing orders describes
+how administered minimum prices shape the way price changes transmit through the dairy
+chain. On the egg side, reports from the United States Department of Agriculture
+document how quickly avian influenza outbreaks in 2015 and again in 2022 to 2025 passed
+through to retail prices. This literature identifies the institutional reasons for
+differences but does not usually express them as estimated impulse responses.
+
+What this paper tries to do is join the three. It asks whether features of a market
+that we can observe directly, such as how long production takes, whether the good can
+be stored, and whether prices are regulated, help predict the shape of that market's
+estimated impulse response, and whether the resulting difference shows up in forecast
+accuracy.
+
+%============================================================== 3. DATA
+\section{Data}
+
+\subsection{Source}
+
+Both series are Average Price Data published monthly by the United States Bureau of
+Labor Statistics. They come from the same retail outlet survey that is used to build
+the consumer price index. I obtained them from FRED, which is maintained by the Federal
+Reserve Bank of St.\ Louis and which redistributes the series without changing them.
+The data are in the public domain, are free, and do not require registration or an API
+key. The catalogue entries for the two series are \cite{bls_eggs} and
+\cite{bls_milk}.\footnote{To download, open either link and choose \textsf{Download} and
+then \textsf{CSV}. The same file is available directly at
+\url{https://fred.stlouisfed.org/graph/fredgraph.csv?id=APU0000708111}, substituting the
+other series ID as needed. My replication script uses this second route so that the
+download requires no manual steps.}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Series} & \textbf{FRED ID} & \textbf{URL} \\
+\midrule
+Eggs, Grade A large, per dozen & \texttt{APU0000708111} &
+  \url{https://fred.stlouisfed.org/series/APU0000708111} \\
+Milk, fresh whole fortified, per gallon & \texttt{APU0000709112} &
+  \url{https://fred.stlouisfed.org/series/APU0000709112} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Sample and transformations}
+
+Both series are monthly. The sample runs from January 2000 to August 2026, which gives
+320 observations for each series. The egg series actually starts in 1980 and the milk
+series in 1995, but I cut both back to January 2000 so that they share a common starting
+point. This keeps the two sets of estimates comparable and avoids the rather different
+retail pricing environment of earlier decades.
+
+Both series are published without seasonal adjustment and I keep them that way.
+Seasonality is part of the price behaviour I want to study rather than a nuisance to
+remove with an outside filter, and as Section 5.1 shows, how it is handled changes the
+answer. The seasonality is real and it is much stronger in eggs. Mean monthly log
+changes differ across calendar months for eggs in a way that is easy to detect
+($F = 6.52$, $p < 0.001$), with December averaging about 6.6 percent higher and May about
+7.2 percent lower. For milk the pattern is weaker ($F = 2.02$, $p = 0.026$). That
+difference between the two goods turns out to matter for which model each one needs.
+
+One observation is missing from both series. The Bureau of Labor Statistics did not
+publish October 2025. I fill it by linear interpolation in logs between September and
+November 2025. This is a single gap out of 320 observations, it falls in the middle of
+the sample rather than at either end, and interpolating in logs keeps the growth rate
+constant across the gap.
+
+I apply two transformations. First I take natural logarithms of the price. Both series
+grew a lot over the sample, eggs by 133 percent and milk by 52 percent, and their
+variability rises with the level, so taking logs stabilises the variance. Logs also make
+differences read as approximate percentage changes. Second I take first differences of
+the log price. Table~\ref{tab:unitroot} reports the unit root evidence behind that
+choice. It is less tidy than I first thought, and the untidiness turns out to be
+informative, so I report it in full rather than quoting the one specification that looks
+cleanest.
+
+\begin{table}[H]
+\centering
+\caption{Unit root tests}
+\label{tab:unitroot}
+\small
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+& & & \multicolumn{2}{c}{\textbf{ADF}} & \multicolumn{2}{c}{\textbf{KPSS}} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\textbf{Series} & \textbf{Transformation} & \textbf{Deterministic terms}
+  & Statistic & $p$ & Statistic & $p$ \\
+\midrule
+Eggs & Log level        & Constant           & $-2.565$ & 0.100 & 1.602 & $<$0.010 \\
+Eggs & Log level        & Constant and trend & $-3.544$ & \textbf{0.035} & 0.190 & 0.020 \\
+Eggs & First difference & Constant           & $-10.465$ & $<$0.001 & 0.032 & $>$0.100 \\
+Eggs & First difference & Constant and trend & $-10.455$ & $<$0.001 & 0.026 & $>$0.100 \\
+\addlinespace
+Milk & Log level        & Constant           & $-2.090$ & 0.249 & 1.335 & $<$0.010 \\
+Milk & Log level        & Constant and trend & $-3.051$ & 0.118 & 0.199 & 0.017 \\
+Milk & First difference & Constant           & $-6.929$ & $<$0.001 & 0.056 & $>$0.100 \\
+Milk & First difference & Constant and trend & $-6.918$ & $<$0.001 & 0.053 & $>$0.100 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.95\textwidth}{\footnotesize\textit{Notes:} The null hypothesis for the
+augmented Dickey Fuller test is a unit root, so a small $p$-value is evidence against
+one. The null hypothesis for the KPSS test is stationarity, so a small $p$-value is
+evidence against stationarity. The two tests therefore agree when their $p$-values point
+in opposite directions. ADF lag length is chosen by AIC with a maximum of 15 lags; KPSS
+uses the automatic bandwidth rule. The $p$-values reported by KPSS are interpolated
+within a tabulated range and are censored at 0.010 and 0.100. The one bold entry is the
+row discussed in the text.}
+\end{table}
+
+Read the table one block at a time. With a constant only, the two tests agree for both
+series: ADF cannot reject a unit root and KPSS rejects stationarity, which is the
+standard signature of an $I(1)$ series. That was the only specification reported in the
+earlier draft of this paper, and reporting it alone was a mistake, because a constant is
+not the right deterministic specification for these levels. Both log prices drift upward
+across the sample, so the alternative hypothesis worth testing against is trend
+stationarity, not stationarity around a fixed mean.
+
+Allowing a trend changes the picture for eggs and not for milk. For milk, ADF still
+cannot reject a unit root ($p = 0.118$) and KPSS still rejects trend stationarity
+($p = 0.017$); the two tests continue to agree and milk is $I(1)$ on any reading. For
+eggs, ADF now rejects the unit root at the 5 percent level ($p = 0.035$) while KPSS also
+rejects trend stationarity ($p = 0.020$). Those two rejections cannot both be right. The
+egg log level is being called stationary by one test and nonstationary by the other, and
+that is a genuine conflict rather than a rounding issue.
+
+Table~\ref{tab:urrobust} tracks down where the conflict comes from.
+
+\begin{table}[H]
+\centering
+\caption{Further tests on the log levels}
+\label{tab:urrobust}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{\textbf{Eggs}} & \multicolumn{2}{c}{\textbf{Milk}} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+\textbf{Test} & \textbf{Deterministic terms} & Statistic & $p$ & Statistic & $p$ \\
+\midrule
+Phillips Perron        & Constant           & $-2.176$ & 0.215 & $-1.695$ & 0.438 \\
+Phillips Perron        & Constant and trend & $-3.048$ & 0.119 & $-2.545$ & 0.306 \\
+DF-GLS                 & Constant           & $-1.146$ & 0.234 & $-0.697$ & 0.418 \\
+DF-GLS                 & Constant and trend & $-3.489$ & 0.008 & $-3.013$ & 0.033 \\
+ADF, 12 lags imposed   & Constant and trend & $-3.462$ & 0.044 & $-2.864$ & 0.174 \\
+ADF, sample ends 2021  & Constant and trend & $-2.712$ & 0.231 & $-3.076$ & 0.112 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.95\textwidth}{\footnotesize\textit{Notes:} All tests have a unit root as the
+null hypothesis, so a small $p$-value is evidence against one. The last row estimates on
+January 2000 to December 2021, which is 264 observations and excludes the avian influenza
+episode. Twelve lags are imposed in the fifth row so that the lag window spans a full
+seasonal cycle.}
+\end{table}
+
+Three things come out of this. First, the egg rejection is fragile. Phillips Perron,
+which corrects for serial correlation with a nonparametric variance estimator instead of
+added lags, fails to reject in both specifications. Second, the rejection comes from one
+episode. Cutting the sample at December 2021, before the avian influenza outbreaks, moves
+the egg $p$-value from 0.035 to 0.231 and the rejection disappears entirely. The 2022 to
+2025 spike rose and fell inside about thirty months, and a fast reversal of that size is
+exactly the pattern an ADF regression reads as mean reversion. Third, DF-GLS with a trend
+rejects for both goods, including milk, where no other test comes close. Taken together,
+these tests do not agree with each other, which is the normal state of affairs: unit root
+tests have low power against persistent alternatives in samples of a few hundred
+observations, and the published literature on exactly this point is why
+\cite{cochrane1988} argued for looking at the long run response directly instead.
+
+The modelling decision does not hang on resolving the conflict, because the conflict is
+confined to the levels. The first difference rows of Table~\ref{tab:unitroot} are not
+borderline anywhere: ADF rejects a unit root at $p < 0.001$ and KPSS cannot reject
+stationarity at $p > 0.100$, for both goods and under both deterministic specifications.
+Whatever the right description of the level is, the monthly log change is stationary, and
+that is the object the models in this paper are fitted to. Both series are therefore
+treated as $I(1)$ and all estimation is carried out on $\Delta \ln P_t$.
+
+It is worth saying that the egg ambiguity is not an inconvenience to be tidied away. It
+is the same finding that Section 5 reports by a different route. The bootstrap interval
+for the egg long run multiplier is $[0.977,\ 1.405]$ and contains one, which is a formal
+statement that the data cannot separate eggs from a random walk. A series with that
+property should produce a unit root test that sits near its critical value and flips sign
+when the specification is nudged, and that is what Table~\ref{tab:unitroot} shows. Milk
+behaves the other way in both places: its long run multiplier is 1.396 with an interval
+that excludes one from above, and its level tests reject stationarity consistently. The
+data section and the results section are describing the same two series in the same
+terms.
+
+\subsection{Summary statistics and the raw series}
+
+Table~\ref{tab:summary} reports summary statistics for the price levels and for the
+monthly log changes.
+
+\begin{table}[H]
+\centering
+\caption{Summary statistics, January 2000 to August 2026}
+\label{tab:summary}
+\footnotesize
+\begin{tabular}{@{}lrrcrr@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Price level}} & &
+  \multicolumn{2}{c}{\textbf{Monthly log change (\%)}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){5-6}
+& \textbf{Eggs} & \textbf{Milk} & & \textbf{Eggs} & \textbf{Milk} \\
+& (\$/dozen) & (\$/gallon) & & & \\
+\midrule
+Observations                  & 320   & 320   && 319    & 319   \\
+Mean                          & 1.836 & 3.378 && 0.265  & 0.131 \\
+Median                        & 1.679 & 3.313 && n.a.  & n.a. \\
+Standard deviation            & 0.804 & 0.433 && 7.658  & 2.106 \\
+Coefficient of variation (\%)  & 43.81 & 12.82 && n.a. & n.a. \\
+Minimum                       & 0.838 & 2.656 && $-20.79$ & $-7.43$ \\
+Maximum                       & 6.227 & 4.317 && 28.06  & 14.93 \\
+Skewness                      & 2.117 & 0.306 && 0.166  & 1.161 \\
+Excess kurtosis               & 6.334 & $-0.926$ && 1.221 & 9.264 \\
+Autocorrelation, lags 1 and 2 & n.a.  & n.a.  && 0.080 / 0.143 & 0.294 / 0.025 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.9\textwidth}{\footnotesize\textit{Notes:} Levels are in US dollars. Log changes
+are $100\times\Delta\ln P_t$ and read as approximate monthly percentage changes, with one
+observation lost to differencing. The highest and lowest prices occur in March 2025 and
+June 2000 for eggs, and June 2026 and March 2003 for milk. The correlation between the
+two series' monthly log changes is 0.024.}
+\end{table}
+
+Three things in the table shape everything that follows. Egg prices are much more spread
+out than milk prices, with a coefficient of variation of 43.8 percent against 12.8
+percent, and monthly log changes about 3.6 times as volatile. The egg level distribution
+is strongly right skewed, which reflects occasional sharp spikes from a low base rather
+than symmetric movement around a middle value. And the correlation between the two
+series' monthly changes is only 0.024, which tells us they are driven by different forces
+and are not simply reflecting a common food price factor. That last point is also useful
+later, because it lets me treat the two sets of estimates as independent when comparing
+them.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\textwidth]{../output/figures/fig1_raw_series.png}
+\caption{US retail egg and milk prices, monthly, January 2000 to August 2026. Prices are
+in current US dollars and are not seasonally adjusted. The dashed grey lines mark the
+sample means and the sample minima and maxima are labelled. Source: Bureau of Labor
+Statistics Average Price Data, series APU0000708111 and APU0000709112, retrieved from
+FRED.}
+\label{fig:raw}
+\end{figure}
+
+Figure~\ref{fig:raw} plots both series in levels. Milk in Panel B drifts through broad,
+rounded cycles inside a fairly narrow band. Eggs in Panel A are flat for long stretches
+and then spike sharply, first in 2015 and then again in 2022 to 2023 and in 2024 to 2025,
+before falling back toward where they started. The visual impression is that egg spikes
+are temporary, and testing whether that impression survives a formal model is the main
+business of this paper.
+
+%======================================================= 4. METHODOLOGY
+\section{Methodology}
+
+\subsection{The model}
+
+Since both series are $I(1)$, I work with the first difference of the log price and fit
+an autoregressive moving average model,
+\begin{equation}
+\Delta \ln P_t \;=\; \mu \;+\; \sum_{i=1}^{p}\phi_i \,\Delta \ln P_{t-i}
+\;+\; \varepsilon_t \;+\; \sum_{j=1}^{q}\theta_j \,\varepsilon_{t-j},
+\label{eq:arma}
+\end{equation}
+where $\varepsilon_t$ is a shock in month $t$. In the levels this is an ARIMA$(p,1,q)$
+model. An earlier version of this project used pure moving average models, with $p = 0$
+throughout. I allow autoregressive terms here for two reasons. They often describe the
+same dynamics with fewer parameters, which makes the coefficients more precisely
+estimated, and a more precisely estimated model gives a more reliable impulse response.
+
+\subsection{Measuring persistence}
+
+The quantity of interest is not the lag order but the impulse response. Writing
+equation~(\ref{eq:arma}) in its infinite moving average form, the response of the
+\emph{level} of the log price $h$ months after a one unit shock is the running total
+$\sum_{j=0}^{h}\psi_j$, and the long run effect is
+\begin{equation}
+\psi(1) \;=\; \sum_{j=0}^{\infty}\psi_j
+\;=\; \frac{1 + \theta_1 + \dots + \theta_q}{1 - \phi_1 - \dots - \phi_p}.
+\label{eq:psi1}
+\end{equation}
+For a pure moving average model this reduces to $1 + \theta_1 + \dots + \theta_q$, the
+measure used by \cite{campbell1987}. A value above one means the shock is amplified over
+time, a value below one means part of it reverses, and a value of exactly one is the
+random walk case.
+
+It is worth being explicit that the lag order and the persistence measure are different
+things. A model with many lags can still describe a shock that is permanent, and a model
+with few lags can describe one that is not. The number of lags is a statement about how
+many parameters it takes to describe the dynamics, while $\psi(1)$ and the impulse
+response are statements about how much of the shock survives. The earlier version of this
+project leaned on the lag order as if it measured absorption time, and that was a mistake.
+All of the persistence claims below rest on $\psi(1)$ and the impulse response instead.
+
+To report responses in comparable units I scale them by the estimated standard deviation
+of the shock, so each figure shows the effect of a one standard deviation shock in
+percentage terms. Confidence bands come from a parametric bootstrap with 1,000
+replications. I simulate new samples from the fitted model by drawing residuals at random
+from the estimated residuals, re-estimate the model on each simulated sample, and
+recompute the impulse response. Because the monthly changes of the two series are almost
+uncorrelated, at 0.024, I treat the two sets of bootstrap draws as independent and take
+their difference to test whether the two responses differ at each horizon.
+
+\subsection{Handling seasonality}
+
+Both series are unadjusted and egg price changes have a clear monthly pattern, so the
+model has to account for it. There are two standard ways. The first is to add eleven
+monthly dummy variables to the differenced equation, which allows the average growth rate
+to differ by calendar month. The second is to add seasonal autoregressive or moving
+average terms at lag twelve. Section 5.1 compares these and shows that using both at once
+causes a problem.
+
+\subsection{Choosing the specification}
+
+I estimate equation~(\ref{eq:arma}) over a grid with $p$ and $q$ from 0 to 3, seasonal
+orders $P$ and $Q$ of 0 or 1 at lag twelve, and with and without monthly dummies. That is
+127 specifications per series. I rank them by corrected AIC and screen each one with the
+Ljung Box test, keeping only those whose residuals show no remaining autocorrelation at 24
+lags. Because \cite{cochrane1988} showed that persistence estimates can be fragile, I then
+report $\psi(1)$ across all the surviving specifications rather than only for the single
+best one, and separately across moving average orders from 0 to 12.
+
+\subsection{Forecast comparison}
+
+The last part of the analysis asks whether the estimated dynamics show up in forecast
+accuracy. I compare a random walk against the preferred model for each series, and also
+against the pure moving average model used in the earlier version of this project. The
+comparison uses a rolling origin design. I fit each method on data up to a given month,
+forecast 1, 3, 6 and 12 months ahead, then move the origin forward and repeat, which gives
+95 origins between 2010 and 2025. Every model is re-estimated from scratch at each origin,
+so no coefficient is ever informed by data after the forecast date. The model orders,
+however, are held fixed across origins at the values chosen in Section 5.2 rather than
+being re-selected at every origin. That is a mild form of look ahead, and it is worth
+being explicit about because it works in favour of the fitted models rather than against
+them, which makes their failure to beat the random walk by a significant margin the more
+telling.
+Accuracy is measured by the mean absolute scaled error and differences against the random
+walk are tested using the \cite{diebold1995} test with the small sample correction of
+\cite{harvey1997}.
+
+%=========================================================== 5. RESULTS
+\section{Results}
+
+\subsection{How seasonality is handled changes the answer}
+
+Table~\ref{tab:seas} shows what happens to $\psi(1)$ under the four possible ways of
+treating seasonality, holding the rest of the model fixed at each series' preferred order.
+
+\begin{table}[H]
+\centering
+\caption{Persistence under four treatments of seasonality}
+\label{tab:seas}
+\small
+\begin{tabular}{@{}lrrrcrrr@{}}
+\toprule
+& \multicolumn{3}{c}{\textbf{Eggs: ARIMA(0,1,2)}} & &
+  \multicolumn{3}{c}{\textbf{Milk: ARIMA(2,1,3)}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){6-8}
+\textbf{Seasonality handled by} & $\psi(1)$ & AICc & Ljung Box & &
+  $\psi(1)$ & AICc & Ljung Box \\
+\midrule
+Nothing                   & 1.198 & $-734.6$ & 0.006 && \textbf{1.396} & $-1585.7$ & 0.116 \\
+Monthly dummies           & \textbf{1.195} & $-781.5$ & 0.234 && 1.313 & $-1580.7$ & 0.002 \\
+Seasonal ARMA at lag 12   & 1.870 & $-766.0$ & 0.258 && 1.301 & $-1582.3$ & 0.118 \\
+Both at the same time     & 0.064 & $-794.0$ & 0.168 && 0.487 & $-1589.6$ & 0.008 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.92\textwidth}{\footnotesize\textit{Notes:} The Ljung Box column reports the
+$p$-value at 24 lags, where a small value means the residuals still contain
+autocorrelation and the specification should be rejected. Bold marks the treatment used
+for each series below. The last row is discussed in the text and is not used.}
+\end{table}
+
+Three points come out of this table. First, eggs clearly need a seasonal treatment. With
+none at all the residuals fail the Ljung Box test at $p = 0.006$, and adding monthly
+dummies improves the corrected AIC by 47 points and produces clean residuals. Milk does
+not need one, which fits the weaker seasonality reported in Section 3.2. Adding monthly
+dummies to the milk model actually makes its residuals worse.
+
+Second, and more important, the last row should not be used even though it has the best
+corrected AIC for eggs. When monthly dummies and seasonal moving average terms are
+included together, the seasonal moving average coefficient is driven to $-0.992$, which
+sits on the boundary of the invertibility region, and it is not statistically significant
+($p = 0.139$). Its own standard error, 0.671, is larger than many of the coefficients in
+the model. What is happening is that seasonality is being modelled twice, and the seasonal
+moving average term is absorbing a seasonal unit root that is not there. Because $\psi(1)$
+has the seasonal moving average polynomial in its numerator, a coefficient of $-0.991$
+pushes that numerator to almost zero and drags $\psi(1)$ down to 0.064 artificially. This
+is a mechanical artefact and not a finding about egg markets. It is worth adding that
+these two rows are also the only ones in the table that are not numerically stable: the
+likelihood is almost flat near the boundary, so different optimiser versions settle on
+visibly different values. Every other row in the table reproduces to three decimal places.
+That instability is one more reason to discard them.
+
+Third, once only one seasonal device is used, egg persistence is above one rather than
+below it. That is the opposite of what the earlier version of this project reported.
+
+\subsection{Preferred models and persistence}
+
+Table~\ref{tab:cand} lists the five best egg specifications among those that pass the
+Ljung Box test and use at most one seasonal device. They sit within two corrected AIC
+points of each other, which is well inside the range where that criterion can separate
+models reliably, so the choice between them has to rest on something else.
+
+\begin{table}[H]
+\centering
+\caption{The five best egg specifications, all with monthly dummies}
+\label{tab:cand}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Specification} & \textbf{AICc} & \textbf{BIC} & \textbf{Ljung Box} & $\psi(1)$ \\
+\midrule
+ARIMA(3,1,2)                  & $-782.5$ & $-717.0$ & 0.344 & 0.667 \\
+ARIMA(2,1,0)                  & $-781.8$ & $-726.9$ & 0.300 & 1.271 \\
+\textbf{ARIMA(0,1,2)}, used here & $-781.5$ & $\mathbf{-726.6}$ & 0.234 & 1.195 \\
+ARIMA(0,1,3)                  & $-780.5$ & $-722.1$ & 0.257 & 1.270 \\
+ARIMA(1,1,2)                  & $-780.4$ & $-722.0$ & 0.260 & 1.280 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.9\textwidth}{\footnotesize\textit{Notes:} Ljung Box reports the $p$-value at
+24 lags. All five specifications include eleven monthly dummy variables and no seasonal
+ARMA terms.}
+\end{table}
+
+ARIMA(3,1,2) has the best corrected AIC, by 0.9 points, and it is the only one of the
+five that puts $\psi(1)$ below one. I do not use it, for three reasons. Its first
+autoregressive and first moving average coefficients are $+1.376$ and $-1.355$, so the
+two terms very nearly cancel, which is the standard symptom of an over-parameterised
+ARMA. Two of its five coefficients are insignificant, at $p = 0.40$ and $p = 0.10$. And
+BIC, which penalises extra parameters more heavily, prefers ARIMA(0,1,2) by about ten
+points. The remaining four specifications agree closely, giving $\psi(1)$ between 1.20
+and 1.28, so the choice among them changes little.
+
+Table~\ref{tab:coef} reports the specification used for each series. For milk the
+corresponding ranking is less awkward: ARIMA(2,1,3) is both the corrected AIC winner and
+well behaved, with all five coefficients significant at the 1 percent level.
+
+\begin{table}[H]
+\centering
+\caption{Preferred models}
+\label{tab:coef}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+& \textbf{Eggs} & \textbf{Milk} \\
+& ARIMA(0,1,2) + monthly dummies & ARIMA(2,1,3) \\
+\midrule
+$\phi_1$ &                                    & $-0.587$\textsuperscript{**} \ (0.160) \\
+$\phi_2$ &                                    & $-0.700$\textsuperscript{**} \ (0.122) \\
+$\theta_1$ & $0.010$ \ (0.053)                & $0.917$\textsuperscript{**} \ (0.161) \\
+$\theta_2$ & $0.185$\textsuperscript{**} \ (0.052) & $1.029$\textsuperscript{**} \ (0.130) \\
+$\theta_3$ &                                  & $0.248$\textsuperscript{**} \ (0.075) \\
+\midrule
+Shock standard deviation & 6.76\% per month & 1.97\% per month \\
+$\psi(1)$ & \textbf{1.195} & \textbf{1.396} \\
+95\% bootstrap interval for $\psi(1)$ & $[0.977,\ 1.405]$ & $[1.147,\ 1.670]$ \\
+Ljung Box $p$, 12 lags & 0.176 & 0.490 \\
+Ljung Box $p$, 24 lags & 0.234 & 0.116 \\
+Observations & 319 & 319 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.9\textwidth}{\footnotesize\textit{Notes:} Standard errors in parentheses.
+\textsuperscript{**} marks significance at the 1 percent level. Monthly dummy
+coefficients are estimated for eggs but not reported. Bootstrap intervals use 1,000
+replications.}
+\end{table}
+
+The milk model needs both autoregressive and moving average terms, and every coefficient
+is significant at the 1 percent level. This is the gain from allowing autoregressive
+terms: five tightly estimated parameters describe milk dynamics better than the five
+moving average terms used previously, and the residuals are cleaner.
+
+The persistence estimates are the main result. Milk has $\psi(1) = 1.396$ with a bootstrap
+interval of $[1.147, 1.670]$, which lies entirely above one. Milk shocks are permanent and
+end up about 40 percent larger than they began. Eggs have $\psi(1) = 1.195$ with an
+interval of $[0.977, 1.405]$. That interval contains one, so the honest statement is that
+egg shocks cannot be distinguished from a random walk. They are certainly not reverting.
+
+\subsection{How robust is the persistence estimate}
+
+Because the answer turned out to depend on specification, this section reports how far it
+moves.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{../output/figures/fig2_psi_by_q.png}
+\caption{Long run persistence $\psi(1)$ estimated from ARIMA$(0,1,q)$ models at every lag
+order from 0 to 12, with and without monthly dummy variables. The dotted line at one marks
+the random walk case. For eggs the estimate stays above one until $q = 9$ and falls below
+one only at longer lag orders.}
+\label{fig:psiq}
+\end{figure}
+
+Figure~\ref{fig:psiq} sweeps the moving average order. For milk the estimate never leaves
+the range 1.20 to 1.70 at any order from 1 to 12 and never approaches one, so milk
+persistence does not depend on this choice. The value of exactly one at $q = 0$ in both
+panels is not an estimate: an ARIMA(0,1,0) is a random walk by construction. For eggs the picture is different. With monthly dummies the estimate sits
+between 1.03 and 1.55 for every order from 1 to 9 and only falls below one at $q = 10$.
+Without them it begins to decline from $q = 8$. The value of 0.557 reported in the earlier
+version of this project came from choosing $q = 10$ with no seasonal control, which is the
+single worst corner of this figure. The corrected AIC did prefer that order by a small
+margin, but a difference of about one AIC point against $q = 2$ is not a strong basis for
+a result that changes sign.
+
+A second check comes from the full specification search. Among the 31 egg specifications
+that pass the Ljung Box test and use at most one seasonal device, 94 percent give
+$\psi(1)$ above one, with a median of 1.52. For milk all 11 surviving specifications give
+values above one, in a much tighter range of 1.20 to 1.40. So milk persistence is both
+above one and precisely located, while egg persistence is above one in most
+specifications but spread over a wide range. That difference in precision is itself
+informative and I return to it in the conclusion.
+
+A third check addresses the avian influenza episodes. I added a dummy for the 2015
+outbreak and a second for the period from February 2022 onward. Neither changes the
+conclusion. For the preferred egg model $\psi(1)$ moves from 1.195 to 1.210, and neither
+dummy is close to significant ($p = 0.438$ and $p = 0.993$). The episodes are visible in
+the price level but they are not what drives the persistence estimate.
+
+\subsection{Impulse responses}
+
+Figure~\ref{fig:irf} shows the cumulative response of each price level to a one standard
+deviation shock, with bootstrap bands from 1,000 replications. Both panels use the same
+vertical scale.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{../output/figures/fig3_irf.png}
+\caption{Cumulative response of the log price level to a one standard deviation shock, in
+percent, with 95 percent bootstrap bands from 1,000 replications. Both panels use the same
+vertical scale. The egg response is flat after two months because the preferred egg model
+has two moving average terms.}
+\label{fig:irf}
+\end{figure}
+
+The egg response starts at 6.8 percent, rises to 8.1 percent after two months and stays
+there. The milk response starts at 2.0 percent, rises to 2.9 percent after two months and
+settles at 2.8 percent. Both are upward sloping, so in both markets a shock ends up
+slightly larger than it began.
+
+Table~\ref{tab:diff} tests the difference between the two responses. It is large and
+significant at every horizon, but the reason is the size of the shock rather than the way
+it propagates. At impact the gap is 4.8 percentage points, and it stays near 5.3
+percentage points thereafter. In proportional terms the two markets behave similarly, and
+in absolute terms eggs are simply hit much harder.
+
+\begin{table}[H]
+\centering
+\caption{Difference between the two cumulative impulse responses}
+\label{tab:diff}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Months after shock} & \textbf{Eggs minus milk (pp)} &
+\textbf{95\% interval} & \textbf{$p$-value} \\
+\midrule
+0  & $+4.79$ & $[+3.93,\ +5.63]$ & $<0.001$ \\
+1  & $+4.21$ & $[+2.98,\ +5.38]$ & $<0.001$ \\
+3  & $+5.32$ & $[+3.74,\ +6.81]$ & $<0.001$ \\
+6  & $+5.29$ & $[+3.72,\ +6.78]$ & $<0.001$ \\
+12 & $+5.31$ & $[+3.75,\ +6.77]$ & $<0.001$ \\
+24 & $+5.33$ & $[+3.78,\ +6.82]$ & $<0.001$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.9\textwidth}{\footnotesize\textit{Notes:} Differences in percentage points
+between the cumulative responses in Figure~\ref{fig:irf}. Intervals and $p$-values come
+from 1,000 bootstrap replications for each series, treated as independent because the two
+series' monthly changes correlate at only 0.024.}
+\end{table}
+
+\subsection{Forecast accuracy as a check on the persistence estimate}
+
+The forecast comparison serves two purposes here. The first is the usual one of asking
+whether any model beats a naive benchmark. The second is a direct test of the earlier
+result. If egg shocks really reversed by 44 percent within a year, then the moving average
+model that said so should be able to forecast that reversal, and it should beat a no
+change forecast at long horizons by a wide margin. Table~\ref{tab:mase} includes that
+model so the claim can be checked.
+
+\begin{table}[H]
+\centering
+\caption{Rolling origin forecast accuracy, mean absolute scaled error}
+\label{tab:mase}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Method} & $h{=}1$ & $h{=}3$ & $h{=}6$ & $h{=}12$ \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Eggs}}\\
+Random walk                     & 0.487 & 1.146 & 1.810 & 2.384 \\
+MA(10), the earlier model       & 0.509 & 1.143 & 1.809 & \textbf{2.327} \\
+MA(10) with monthly dummies     & 0.495 & 1.064 & 1.717 & 2.410 \\
+ARIMA(0,1,2) with monthly dummies & \textbf{0.487} & \textbf{1.057} & \textbf{1.697} & 2.427 \\
+Seasonal ARIMA                  & 0.487 & 1.076 & 1.718 & 2.442 \\
+\addlinespace
+\multicolumn{5}{@{}l}{\textit{Milk}}\\
+Random walk                     & 0.161 & 0.331 & 0.517 & 0.817 \\
+MA(5), the earlier model        & 0.169 & 0.325 & 0.508 & 0.813 \\
+ARIMA(2,1,3)                    & 0.172 & 0.319 & 0.509 & 0.810 \\
+ARIMA(2,1,3) with monthly dummies & 0.184\textsuperscript{$\dagger$} & 0.337 & \textbf{0.487} & 0.803 \\
+Seasonal ARIMA                  & \textbf{0.156} & \textbf{0.316} & 0.505 & \textbf{0.802} \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+\parbox{0.95\textwidth}{\footnotesize\textit{Notes:} Lower values are better and a value of
+1.00 equals the accuracy of an in sample seasonal naive forecast. Results use 95 expanding
+window origins between 2010 and 2025. Bold marks the best method for each good in each
+column. No method beats the random walk at the 5 percent level in any cell, using the
+Diebold Mariano test with the Harvey, Leybourne and Newbold correction.
+\textsuperscript{$\dagger$} marks a difference that is significant and in the wrong
+direction, meaning worse than the random walk.}
+\end{table}
+
+The answer to the second question is clear. At twelve months the earlier MA(10) model
+scores 2.327 against 2.384 for the random walk. That is an improvement of about two
+percent and it is nowhere near statistically significant. A model that genuinely captured
+a 44 percent reversal of shocks would do far better than that at the horizon where the
+reversal is supposed to happen. The forecasting evidence and the specification evidence
+therefore point the same way, and the reversal should not be believed.
+
+On the first question, the result is the familiar one. Across both goods and four
+horizons, no method beats the random walk at conventional significance levels. The
+preferred models win on points in several cells, usually by two to six percent of mean
+absolute error, but never by enough to be distinguishable from chance. For eggs at twelve
+months the lowest score belongs to the MA(10) model, but only by 2.4 percent and, as the
+previous paragraph showed, nowhere near significantly. The only statistically significant
+difference in the whole table runs the wrong way, with the milk model that includes
+unnecessary monthly dummies performing worse than a no change forecast at one month.
+
+The gap that does stand out is between the two goods rather than between methods. At one
+month ahead the best egg forecast has a scaled error of 0.487 while the best milk forecast
+is 0.156, a ratio of about three to one, and the same ratio holds at every horizon. The
+best egg forecast at any horizon is worse than the worst milk forecast at the same
+horizon. Since Section 5.2 showed that the two goods have similar persistence, that gap
+has to come from the size of the shocks, which is 6.8 percent per month against 2.0
+percent.
+
+%======================================================== 6. CONCLUSION
+\section{Conclusion}
+
+This paper asked whether two food markets with very different structures absorb price
+shocks differently. The answer depends on which part of the question you mean.
+
+They do not differ much in persistence. Milk has $\psi(1) = 1.40$ with a bootstrap
+interval of $[1.15, 1.67]$, so milk shocks are permanent and amplified by about 40
+percent. Eggs have $\psi(1) = 1.20$ with an interval of $[0.98, 1.41]$ that contains one,
+so egg shocks cannot be distinguished from a random walk. Both estimates sit at or above
+one, and the visual impression from Figure~\ref{fig:raw} that egg spikes unwind does not
+survive a model that accounts for seasonality.
+
+They differ a great deal in the size of the shock. A one standard deviation disturbance
+moves the egg price by 6.8 percent on impact and the milk price by 2.0 percent. That gap
+is large, it is precisely estimated, and it is what makes eggs about three times harder to
+forecast than milk at every horizon. The practical lesson for anyone forecasting food
+components of the consumer price index is that volatility and persistence are separate
+properties, and that the useful first question is not which model to use but whether a
+given component is forecastable at all.
+
+They also differ in how precisely persistence can be estimated, which is worth noting in
+its own right. Milk gives values between 1.20 and 1.40 across every specification that
+fits the data. Eggs give values spread from 0.67 to 3.40, and the choice of lag order
+alone moves the estimate from 1.55 down to 0.56. A market whose shocks are large and
+irregular is one where the persistence of those shocks is hard to pin down, which is
+consistent with \cite{cochrane1988} and is the main methodological point of this paper.
+
+The economics behind this is reasonably clear. Egg supply can be damaged quickly by
+disease and then rebuilt, which produces large and irregular disturbances, but the price
+does not systematically return to where it started. Milk comes from a slow moving and
+partly regulated system, where changes arrive gradually, are small, and stay in place.
+
+Two limitations are worth noting. Two goods establish a contrast but not a general rule.
+And the shock in this model is a composite of everything hitting the market in a given
+month, so separating the effect of avian influenza from feed costs or general inflation
+would require an outside variable such as monthly flock depopulation counts.
+
+\subsection*{Extending this to the whole consumer basket}
+
+The first of those limitations has an obvious remedy, and it is the direction I would
+take this next. Everything in this paper is a procedure rather than a judgement about two
+particular goods: a grid search ranked by corrected AIC, a Ljung Box screen, a rule for
+choosing between monthly dummies and seasonal terms, a bootstrap for $\psi(1)$, and a
+rolling origin forecast comparison. None of it requires me to look at the series first.
+It can therefore be run over many series at once.
+
+The natural population is the Average Price Data programme itself, which publishes
+roughly forty items each month from the same retail survey that produced the two series
+used here, covering food, energy and household fuels. Those items are actual prices in
+dollars, which is what makes $\psi(1)$ and the shock standard deviation comparable across
+them. A wider version would use the item level consumer price indexes, which run to
+several hundred series and reach well beyond food, at the cost of working with indexes
+rather than prices and with a mixture of seasonal adjustment conventions.
+
+The point of running it at that scale is the second stage. This paper can say that eggs
+and milk differ and that the difference is consistent with how the two markets are built,
+but with two observations that remains a story rather than a result. With forty items
+there is a cross section, and the estimated persistence can be regressed on
+characteristics that are observable in advance: shelf life, the length of the biological
+or capital production lag, import share, energy intensity, the share of the retail price
+that is marketing margin, and whether the item is subject to federal marketing orders or
+other price regulation. That would turn the market structure argument of Section 2 into
+something testable.
+
+Two difficulties would have to be handled, and both are visible in this paper. The first
+is that $\psi(1)$ is estimated with sampling error that varies enormously across items.
+The egg interval here is roughly six times as wide as the milk interval, so a second
+stage regression that treats both as equally informative would be dominated by the
+noisiest items. Weighting by the inverse of the bootstrap variance, or treating the
+estimates as measured with error, would be necessary rather than optional. The second is
+that a fully automatic selection rule will sometimes land on the kind of specification
+rejected in Section 5.2, where two seasonal devices are used at once or an autoregressive
+root nearly cancels a moving average root. The guard rails used here, which are a Ljung
+Box pass, a check on near cancellation, and a check that no coefficient sits on the
+invertibility boundary, would have to be applied automatically to every item and the
+failures reported rather than silently dropped. With roughly forty items, 127
+specifications each and a thousand bootstrap replications, the whole exercise is a few
+hours of computing time, so the obstacle is the care rather than the scale.
+
+\subsection*{Use of AI tools}
+
+I used Claude, an AI assistant, for refining the writing and for help with some of the
+Python code used in estimation and in producing the figures. I ran the code myself and
+checked every number reported here against the output before including it. The research
+question, the interpretation of the results and the conclusions are my own.
+
+%======================================================== REFERENCES
+\begingroup
+\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+\endgroup
+
+%======================================================== APPENDIX
+\appendix
+\section{Appendix}
+
+\subsection{Correlograms}
+
+Figure~\ref{fig:acf} shows the autocorrelation and partial autocorrelation functions of
+the monthly log change for each good, together with the autocorrelation function of the
+residuals from each preferred model. These are a check on the specification rather than
+the way it was chosen. The models in this paper come from the grid search described in
+Section 4.4, not from reading lag orders off a correlogram, but a reader should be able
+to see that the chosen models are consistent with what the correlograms show.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{../output/figures/figA1_correlograms.png}
+\caption{Autocorrelation and partial autocorrelation of the monthly log price change, and
+autocorrelation of the residuals from the preferred model, for each good. Shaded regions
+are 95 percent confidence bands. The dotted vertical lines in the first column mark lags
+12 and 24.}
+\label{fig:acf}
+\end{figure}
+
+Two things are worth pointing out. The egg autocorrelation function in the top left panel
+has clear spikes at lags 12 and 24, which is the seasonality that Section 5.1 is about,
+and it is the visual counterpart of the $F$ test reported in Section 3.2. The milk
+function has a single spike at lag 1 and little else, which is the short run momentum its
+autoregressive terms pick up. In the third column both sets of residuals sit inside the
+confidence bands at every lag, which is the same conclusion the Ljung Box $p$-values in
+Table~\ref{tab:coef} report numerically.
+
+\subsection{The ten best specifications}
+
+Table~\ref{tab:appspec} extends Table~\ref{tab:cand} from five specifications to ten for
+each good, so the reader can see how little separates them. For eggs the ten best sit
+within four and a half corrected AIC points of each other, and nine of the ten give
+$\psi(1)$ between 1.17 and 1.34. For milk the ten best span 1.20 to 1.40, which is
+tighter still. The case for the preferred
+egg model does not rest on it being the best by a criterion; it rests on the fact that
+almost everything in this neighbourhood gives the same answer, and the one specification
+that does not is the one whose autoregressive and moving average roots nearly cancel.
+
+\begin{table}[H]
+\centering
+\caption{The ten best surviving specifications for each good}
+\label{tab:appspec}
+\footnotesize
+\input{../output/tables/tableA1_top_specifications.tex}
+
+\vspace{3pt}
+\parbox{0.95\textwidth}{\footnotesize\textit{Notes:} Specifications that fail the Ljung
+Box test at 24 lags, and those that use monthly dummies and seasonal ARMA terms at the
+same time, are excluded. Ranked by corrected AIC within each good.}
+\end{table}
+
+\subsection{Forecast errors in dollars}
+
+Table~\ref{tab:appmae} repeats the forecast comparison of Table~\ref{tab:mase} in dollars
+instead of scaled units. The main text uses the mean absolute scaled error because eggs
+are priced per dozen and milk per gallon, at very different levels, so a dollar error
+cannot be compared across the two goods and the three to one gap between them would be
+meaningless in money terms. A reader who wants to know what the forecast errors are worth
+should nonetheless be able to find out, which is what this table is for. One month ahead,
+the random walk misses the egg price by about thirteen cents a dozen and the preferred
+model by about twelve and a half.
+
+\begin{table}[H]
+\centering
+\caption{Rolling origin forecast accuracy, mean absolute error in US dollars}
+\label{tab:appmae}
+\footnotesize
+\input{../output/tables/tableA2_mae.tex}
+
+\vspace{3pt}
+\parbox{0.95\textwidth}{\footnotesize\textit{Notes:} Errors are in dollars per dozen for
+eggs and dollars per gallon for milk, so the two blocks are not comparable with each
+other. Same 95 rolling origins as Table~\ref{tab:mase}.}
+\end{table}
+
+\end{document}
