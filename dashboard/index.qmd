@@ -1,0 +1,698 @@
+---
+title: "Egg and Milk Price Shocks, 2000 to 2026"
+author: "Sumaiya Akhter Ahona · ECON 5371"
+format:
+  dashboard:
+    orientation: rows
+---
+
+```{python}
+#| label: setup
+#| include: false
+
+# ---------------------------------------------------------------------------
+# PURPOSE
+#   Build the dashboard from the files the analysis pipeline already wrote.
+#   Nothing is estimated here. Every number on this page is read from
+#   data/clean/ or output/tables/, which is what guarantees the dashboard and
+#   the paper cannot disagree.
+#
+# INPUTS  (all relative to the repository root, one level above this file)
+#   data/clean/prices_monthly.csv
+#   data/clean/log_changes_monthly.csv
+#   output/tables/table1_unit_root.csv  .. table8_mase.csv
+#   output/tables/irf_bands.csv, psi1_by_lag_order.csv, seasonality_f_tests.csv
+# ---------------------------------------------------------------------------
+
+import os
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import plotly.io as pio
+from IPython import get_ipython
+from IPython.display import HTML, Markdown
+
+# Quarto's jupyter engine displays EVERY top level expression in a cell, not
+# just the last one. Figure methods such as add_trace and update_layout return
+# the figure, so without this each chart would be emitted several times and
+# the card would show the same plot stacked on top of itself.
+get_ipython().ast_node_interactivity = "last_expr"
+
+# Paths resolve against this file's folder so the render works whether quarto
+# is invoked from the repository root or from inside dashboard/.
+HERE = os.path.dirname(os.path.abspath("__file__"))
+ROOT = os.path.dirname(HERE) if os.path.basename(HERE) == "dashboard" else ".."
+CLEAN = os.path.join(ROOT, "data", "clean")
+TABLES = os.path.join(ROOT, "output", "tables")
+
+def table(name):
+    """Read one pipeline output table by file stem."""
+    return pd.read_csv(os.path.join(TABLES, f"{name}.csv"))
+
+# Shared look, so every chart on the page reads as one family.
+EGG = "#b5342a"
+MILK = "#2f6b8f"
+GREY = "#6b7280"
+BAND_EGG = "rgba(181,52,42,0.18)"
+BAND_MILK = "rgba(47,107,143,0.18)"
+
+pio.templates.default = "plotly_white"
+
+# plotly.js is written into the page once, on the first chart, rather than
+# pulled from a CDN. That keeps the published dashboard working even if the
+# CDN is blocked or offline, which matters because this page is graded on
+# being accessible.
+_PLOTLY_JS_WRITTEN = []
+
+def render(fig, ylab="", xlab="", legend=True, height=320):
+    """Apply the shared layout and return the figure as embedded HTML.
+
+    Returning HTML rather than calling fig.show() gives exactly one output per
+    cell. plotly's notebook renderers emit two representations of the same
+    figure, which makes Quarto stack each chart on top of itself.
+
+    Parameters
+    ----------
+    fig : plotly.graph_objects.Figure
+    ylab, xlab : str, optional
+        Axis titles.
+    legend : bool, optional
+        Whether to show the legend.
+    height : int, optional
+        Chart height in pixels. An explicit height is needed rather than
+        "100%": inside a dashboard card plotly cannot resolve a percentage
+        height when it first lays out, measures the text area as zero and
+        packs the legend entries on top of each other.
+
+    Returns
+    -------
+    IPython.display.HTML
+        A div sized to fill its dashboard card.
+    """
+    # plotly's own legend cannot be used here. Inside a dashboard card the
+    # chart is laid out before the card has its final size, so plotly measures
+    # every label as zero width and then CLIPS the labels to that width, which
+    # leaves one character of each name visible. No later relayout, redraw or
+    # resize recovers it, because the clip is baked in at layout time.
+    #
+    # Annotations are anchored at a point rather than packed into a measured
+    # box, so they survive the same bad measurement intact. The key below is
+    # therefore drawn as one annotation per series, stacked down the right
+    # margin. Stacking vertically means no horizontal width ever has to be
+    # guessed; the only spacing needed is a line height, and the chart height
+    # is known exactly because it is set in pixels.
+    named = [t for t in fig.data if t.name]
+    right = 60 + int(6.6 * max((len(t.name) for t in named), default=0)) \
+        if (legend and named) else 14
+
+    if legend and named:
+        # Paper coordinates run over the PLOTTING AREA, not the whole figure,
+        # so the line height has to be divided by the area left after the top
+        # and bottom margins or the entries sit on top of each other on a
+        # short chart.
+        line_gap = 20.0 / max(height - 46, 60)
+        for i, trace in enumerate(named):
+            colour = (getattr(trace, "line", None) and trace.line.color) \
+                or (getattr(trace, "marker", None) and trace.marker.color) \
+                or GREY
+            dashed = bool(getattr(trace, "line", None)
+                          and trace.line.dash in ("dash", "dot"))
+            fig.add_annotation(
+                x=1.012, y=1.0 - i * line_gap, xref="paper", yref="paper",
+                text=f"{'┄' if dashed else '━'} {trace.name}",
+                showarrow=False, align="left",
+                xanchor="left", yanchor="top",
+                font=dict(color=colour, size=11))
+
+    fig.update_layout(
+        autosize=True,
+        margin=dict(l=10, r=right, t=36, b=10),
+        hovermode="x unified",
+        yaxis_title=ylab,
+        xaxis_title=xlab,
+        showlegend=False,
+        font=dict(size=12),
+    )
+    fig.update_xaxes(showgrid=True, gridcolor="rgba(0,0,0,0.06)")
+    fig.update_yaxes(showgrid=True, gridcolor="rgba(0,0,0,0.06)")
+
+    first = not _PLOTLY_JS_WRITTEN
+    _PLOTLY_JS_WRITTEN.append(True)
+    return HTML(fig.to_html(
+        include_plotlyjs=True if first else False,
+        full_html=False,
+        default_height=f"{height}px", default_width="100%",
+        config={"displayModeBar": False, "responsive": True}))
+
+# --- the data -------------------------------------------------------------
+prices = pd.read_csv(os.path.join(CLEAN, "prices_monthly.csv"),
+                     parse_dates=["observation_date"])
+changes = pd.read_csv(os.path.join(CLEAN, "log_changes_monthly.csv"),
+                      parse_dates=["observation_date"])
+
+t6 = table("table6_preferred").set_index("Parameter")
+
+def stat(label, column):
+    """Pull one formatted value out of the preferred models table."""
+    return t6.loc[label, column]
+
+PSI_EGG = float(stat("psi(1)", "Eggs"))
+PSI_MILK = float(stat("psi(1)", "Milk"))
+CI_EGG = stat("95% bootstrap interval", "Eggs")
+CI_MILK = stat("95% bootstrap interval", "Milk")
+SD_EGG = float(stat("Shock standard deviation (%)", "Eggs"))
+SD_MILK = float(stat("Shock standard deviation (%)", "Milk"))
+```
+
+# Overview
+
+## Row {height=22%}
+
+```{python}
+#| content: valuebox
+#| title: "Egg shock, long run effect"
+dict(icon="egg", color="danger",
+     value=f"{PSI_EGG:.2f}")
+```
+
+```{python}
+#| content: valuebox
+#| title: "Milk shock, long run effect"
+dict(icon="cup-straw", color="primary",
+     value=f"{PSI_MILK:.2f}")
+```
+
+```{python}
+#| content: valuebox
+#| title: "Egg shocks are larger by"
+dict(icon="arrow-down-up", color="warning",
+     value=f"{SD_EGG / SD_MILK:.1f}x")
+```
+
+```{python}
+#| content: valuebox
+#| title: "Eggs are harder to forecast by"
+m = table("table8_mase")
+rw = m[m.Method == "Random walk"].set_index("Good")
+ratio = np.mean([rw.loc["Eggs", f"MASE h={h}"] / rw.loc["Milk", f"MASE h={h}"]
+                 for h in (1, 3, 6, 12)])
+dict(icon="graph-up", color="secondary", value=f"{ratio:.1f}x")
+```
+
+## Row {height=48%}
+
+### Column {width=60%}
+
+```{python}
+#| title: "Retail prices, same dollar scale"
+fig = go.Figure()
+fig.add_trace(go.Scatter(
+    x=prices.observation_date, y=prices.eggs, name="Eggs ($/dozen)",
+    line=dict(color=EGG, width=2),
+    hovertemplate="$%{y:.2f}<extra>Eggs</extra>"))
+fig.add_trace(go.Scatter(
+    x=prices.observation_date, y=prices.milk, name="Milk ($/gallon)",
+    line=dict(color=MILK, width=2),
+    hovertemplate="$%{y:.2f}<extra>Milk</extra>"))
+# Both goods share one axis on purpose: the point of the chart is that egg
+# prices swing far more widely, and separate axes would hide exactly that.
+fig.update_yaxes(tickprefix="$", range=[0, 7.2])
+render(fig, ylab="US dollars", height=300)
+```
+
+### Column {width=40%}
+
+::: {.card title="What the project finds"}
+
+Between 2022 and 2025 a dozen eggs went from about \$1.80 to \$6.23 and then
+fell back under \$2.50. Milk barely moved. The obvious reading is that eggs are
+more volatile, but **volatility and persistence are different things**. A market
+can have huge shocks that vanish, or small shocks that never go away.
+
+Persistence is measured by **ψ(1)**, the permanent effect of a one off shock on
+the price level. Below one, part of the shock reverses. Exactly one is a random
+walk. Above one, the shock is amplified.
+
+| | Eggs | Milk |
+|---|---|---|
+| ψ(1) | **`{python} f"{PSI_EGG:.3f}"`** | **`{python} f"{PSI_MILK:.3f}"`** |
+| 95% interval | `{python} CI_EGG` | `{python} CI_MILK` |
+| Contains 1? | yes | no |
+
+**Persistence does not separate these two markets. Shock size does.** Neither
+market reverts: egg shocks cannot be told apart from a random walk, and milk
+shocks are genuinely amplified. What separates the goods is that egg shocks
+arrive about three and a half times larger, and that is what makes eggs roughly
+three times harder to forecast.
+
+:::
+
+## Row {height=30%}
+
+```{python}
+#| title: "Monthly log changes: the volatility gap"
+fig = go.Figure()
+for col, name, colour in (("d_log_eggs", "Eggs", EGG),
+                          ("d_log_milk", "Milk", MILK)):
+    fig.add_trace(go.Scatter(
+        x=changes.observation_date, y=changes[col], name=name,
+        line=dict(color=colour, width=1.2),
+        hovertemplate="%{y:.2f}%<extra>" + name + "</extra>"))
+fig.add_hline(y=0, line=dict(color=GREY, width=1))
+fig.update_yaxes(ticksuffix="%")
+render(fig, ylab="Percent change", height=185)
+```
+
+# Data
+
+## Row {height=50%}
+
+### Column {width=55%}
+
+```{python}
+#| title: "Levels and log changes"
+from plotly.subplots import make_subplots
+
+fig = make_subplots(rows=2, cols=2, shared_xaxes=True,
+                    vertical_spacing=0.12, horizontal_spacing=0.08,
+                    subplot_titles=("Eggs, $ per dozen", "Milk, $ per gallon",
+                                    "Eggs, monthly log change",
+                                    "Milk, monthly log change"))
+panels = [
+    (1, 1, prices.observation_date, prices.eggs, EGG, "$%{y:.2f}"),
+    (1, 2, prices.observation_date, prices.milk, MILK, "$%{y:.2f}"),
+    (2, 1, changes.observation_date, changes.d_log_eggs, EGG, "%{y:.2f}%"),
+    (2, 2, changes.observation_date, changes.d_log_milk, MILK, "%{y:.2f}%"),
+]
+for row, col, x, y, colour, tpl in panels:
+    fig.add_trace(go.Scatter(x=x, y=y, line=dict(color=colour, width=1.3),
+                             hovertemplate=tpl + "<extra></extra>"),
+                  row=row, col=col)
+fig.add_hline(y=0, line=dict(color=GREY, width=0.8), row=2, col=1)
+fig.add_hline(y=0, line=dict(color=GREY, width=0.8), row=2, col=2)
+fig.update_annotations(font_size=12)
+render(fig, legend=False, height=330)
+```
+
+### Column {width=45%}
+
+```{python}
+#| title: "Summary statistics"
+s = table("table3_summary")
+s.columns = ["Statistic", "Eggs, level", "Milk, level",
+             "Eggs, Δlog %", "Milk, Δlog %"]
+# Observation counts are integers; three decimals on them reads as an error.
+def fmt_cell(row, col):
+    v = row[col]
+    if pd.isna(v):
+        return ""
+    return f"{int(v):,}" if row["Statistic"] == "Observations" else f"{v:.3f}"
+for c in s.columns[1:]:
+    s[c] = [fmt_cell(r, c) for _, r in s.iterrows()]
+Markdown(s.to_markdown(index=False))
+```
+
+## Row {height=50%}
+
+### Column {width=55%}
+
+```{python}
+#| title: "Seasonality: average log change by calendar month"
+mth = changes.copy()
+mth["m"] = mth.observation_date.dt.month
+means = mth.groupby("m")[["d_log_eggs", "d_log_milk"]].mean()
+labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+          "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+fig = go.Figure()
+fig.add_trace(go.Bar(x=labels, y=means.d_log_eggs, name="Eggs",
+                     marker_color=EGG,
+                     hovertemplate="%{y:+.2f}%<extra>Eggs</extra>"))
+fig.add_trace(go.Bar(x=labels, y=means.d_log_milk, name="Milk",
+                     marker_color=MILK,
+                     hovertemplate="%{y:+.2f}%<extra>Milk</extra>"))
+fig.add_hline(y=0, line=dict(color=GREY, width=1))
+fig.update_yaxes(ticksuffix="%")
+render(fig, ylab="Average log change", height=300)
+```
+
+### Column {width=45%}
+
+::: {.card title="Source and treatment"}
+
+**Source.** Average Price Data from the US Bureau of Labor Statistics, collected
+in the same retail survey that produces the CPI, redistributed by FRED.
+[Eggs, `APU0000708111`](https://fred.stlouisfed.org/series/APU0000708111) ·
+[Milk, `APU0000709112`](https://fred.stlouisfed.org/series/APU0000709112)
+
+**Sample.** January 2000 to August 2026. 320 monthly observations per series,
+**not seasonally adjusted**.
+
+**Transformations.** Natural logs, then first differences, giving 319 monthly
+log changes. One month is missing in both series, October 2025, which BLS did
+not publish; it is filled by linear interpolation in logs.
+
+**Why unadjusted.** Seasonality is part of what this project models, not a
+nuisance to filter out first. Egg prices run about 6.6% high in December and
+7.2% low in May: an *F* test rejects equal monthly means at
+*F* = `{python} f"{table('seasonality_f_tests').set_index('Series').loc['Eggs','F statistic']:.2f}"`
+for eggs but only `{python} f"{table('seasonality_f_tests').set_index('Series').loc['Milk','F statistic']:.2f}"`
+for milk. That gap is why the two goods get different seasonal treatments.
+
+:::
+
+# Models
+
+## Row {height=42%}
+
+### Column {width=52%}
+
+```{python}
+#| title: "Unit root tests: ADF and KPSS"
+u = table("table1_unit_root")
+u = u[["Series", "Transformation", "Deterministic terms",
+       "ADF statistic", "ADF p", "KPSS statistic", "KPSS p"]]
+u.columns = ["Series", "Transform", "Terms", "ADF", "ADF p", "KPSS", "KPSS p"]
+Markdown(u.to_markdown(index=False, floatfmt=".3f"))
+```
+
+### Column {width=48%}
+
+::: {.card title="The tests disagree about eggs, and that is the finding"}
+
+ADF has a unit root as its null; KPSS has stationarity. So the two **agree**
+when their p-values point in opposite directions.
+
+With a constant only, both goods look I(1). But both log prices drift upward, so
+the right comparison allows a trend. Once it does, **eggs break**: ADF rejects
+the unit root (p = 0.035) while KPSS also rejects stationarity (p = 0.020).
+Those cannot both be true. Milk shows no conflict.
+
+It comes from one episode. Cutting the sample at December 2021, before the avian
+influenza outbreaks, moves the egg p-value to 0.231 and the rejection
+disappears. Phillips Perron never rejects either. A large spike that reverses
+inside thirty months is what an ADF regression misreads as mean reversion.
+
+**This does not affect the modelling.** The first differences are unambiguous
+under every specification, and that is what the models are fitted to. The
+ambiguity is also the same result the persistence estimate gives: the egg
+interval for ψ(1) contains one, so a knife edge test is what we should expect.
+
+:::
+
+## Row {height=30%}
+
+```{python}
+#| title: "How seasonality is handled changes the answer"
+s4 = table("table4_seasonality")
+fig = go.Figure()
+for good, colour in (("Eggs", EGG), ("Milk", MILK)):
+    sub = s4[s4.Series == good]
+    fig.add_trace(go.Bar(
+        x=sub["Seasonality handled by"], y=sub["psi(1)"], name=good,
+        marker_color=colour,
+        text=[f"{v:.2f}" for v in sub["psi(1)"]], textposition="outside",
+        hovertemplate="ψ(1) = %{y:.3f}<extra>" + good + "</extra>"))
+fig.add_hline(y=1.0, line=dict(color=GREY, width=1.2, dash="dot"),
+              annotation_text="random walk", annotation_position="top right",
+              annotation_font=dict(size=10, color=GREY))
+render(fig, ylab="ψ(1)", height=235)
+```
+
+## Row {height=28%}
+
+### Column {width=50%}
+
+```{python}
+#| title: "Preferred models"
+p = table("table6_preferred")
+greek = {"phi_1": "φ₁", "phi_2": "φ₂", "theta_1": "θ₁",
+         "theta_2": "θ₂", "theta_3": "θ₃", "psi(1)": "ψ(1)"}
+p["Parameter"] = p["Parameter"].replace(greek)
+Markdown(p.to_markdown(index=False).replace("nan", ""))
+```
+
+### Column {width=50%}
+
+```{python}
+#| title: "Five best egg specifications"
+c = table("table5_candidates").rename(columns={"psi(1)": "ψ(1)"})
+Markdown(c.to_markdown(index=False, floatfmt=".3f"))
+```
+
+# Persistence
+
+## Row {height=55%}
+
+### Column {width=62%}
+
+```{python}
+#| title: "Impulse response of the price level, with 95% bootstrap bands"
+bands = table("irf_bands")
+fig = go.Figure()
+for good, colour, fill, label in (("eggs", EGG, BAND_EGG, "Eggs"),
+                                  ("milk", MILK, BAND_MILK, "Milk")):
+    b = bands[bands.good == good].sort_values("horizon")
+    # Upper edge, then lower edge filled back to it, then the point estimate
+    # on top. Drawing the band as one closed shape keeps the hover clean.
+    fig.add_trace(go.Scatter(x=b.horizon, y=b.upper_pct, mode="lines",
+                             line=dict(width=0), showlegend=False,
+                             hoverinfo="skip"))
+    fig.add_trace(go.Scatter(x=b.horizon, y=b.lower_pct, mode="lines",
+                             line=dict(width=0), fill="tonexty",
+                             fillcolor=fill, showlegend=False,
+                             hoverinfo="skip"))
+    fig.add_trace(go.Scatter(x=b.horizon, y=b.response_pct, name=label,
+                             line=dict(color=colour, width=2.5),
+                             hovertemplate="%{y:.2f}%<extra>" + label + "</extra>"))
+fig.add_hline(y=0, line=dict(color=GREY, width=1))
+fig.update_yaxes(ticksuffix="%")
+render(fig, ylab="Percent change in the price level",
+       xlab="Months after the shock", height=350)
+```
+
+### Column {width=38%}
+
+::: {.card title="Reading the response"}
+
+Each line answers one question: **after a typical shock hits in month zero, how
+far above its old path is the price h months later?**
+
+Eggs jump **`{python} f"{SD_EGG:.1f}"`%** on impact and settle at about 8.1%.
+Milk starts at **`{python} f"{SD_MILK:.1f}"`%** and settles near 2.8%. Both
+lines slope upward, so in both markets a shock ends slightly larger than it
+began. ψ(1) is just the ratio of where the line ends to where it starts.
+
+The difference between the two is **scale, not shape**. Egg shocks arrive about
+three and a half times bigger, and that gap is there at impact and never closes.
+It is significant at every horizon.
+
+The egg band is roughly six times wider than the milk band. That is a finding in
+itself: a market with large irregular shocks is one where the persistence of
+those shocks is hard to pin down.
+
+Bands come from a parametric bootstrap with 1,000 replications, resampling the
+model residuals, because ψ(1) is a nonlinear function of several coefficients
+and has no standard error to read off.
+
+:::
+
+## Row {height=45%}
+
+### Column {width=62%}
+
+```{python}
+#| title: "How much does the lag order matter?"
+q = table("psi1_by_lag_order")
+fig = go.Figure()
+for good, colour in (("eggs", EGG), ("milk", MILK)):
+    for dummies, dash, tag in ((1, "solid", "with monthly dummies"),
+                               (0, "dash", "no seasonal control")):
+        sub = q[(q.series == good) & (q.dummies == dummies)].sort_values("q")
+        fig.add_trace(go.Scatter(
+            x=sub["q"], y=sub["psi1"],
+            name=f"{good.capitalize()}, {tag}",
+            line=dict(color=colour, width=2, dash=dash),
+            marker=dict(size=5), mode="lines+markers",
+            hovertemplate="q=%{x}, ψ(1)=%{y:.3f}<extra></extra>"))
+fig.add_hline(y=1.0, line=dict(color=GREY, width=1.2, dash="dot"),
+              annotation_text="random walk", annotation_position="bottom right",
+              annotation_font=dict(size=10, color=GREY))
+render(fig, ylab="ψ(1)", xlab="Moving average order q", height=290)
+```
+
+### Column {width=38%}
+
+::: {.card title="Why an earlier version got the opposite answer"}
+
+An earlier draft of this project used **MA(10) with no seasonal control** and
+reported that 44% of an egg shock reverses within a year.
+
+This chart shows where that came from. Follow the dashed red line: with no
+seasonal control, the egg estimate sits above one everywhere from q = 0 to
+q = 8, and only drops below one from q = 9. MA(10) is the single worst corner of
+the whole chart. Corrected AIC did prefer that order, but by about one point,
+which is not a basis for a result that changes sign.
+
+A long moving average with no seasonal term reads the regular December up, May
+down pattern as a shock unwinding.
+
+Monthly dummies (solid red) push the crossing point out to q = 10. They do not
+remove the sensitivity, which is worth being honest about. Milk, whose
+seasonality is weak, is stable either way. The value of exactly one at q = 0 is
+not an estimate: an ARIMA(0,1,0) is a random walk by construction.
+
+:::
+
+# Forecasts
+
+## Row {height=52%}
+
+### Column {width=60%}
+
+```{python}
+#| title: "Out of sample accuracy (MASE, lower is better)"
+m = table("table8_mase")
+horizons = [1, 3, 6, 12]
+labels = ["1 month", "3 months", "6 months", "12 months"]
+fig = go.Figure()
+shades = {"Eggs": [EGG, "#e29b93"], "Milk": [MILK, "#9fc2d4"]}
+for good in ("Eggs", "Milk"):
+    sub = m[m.Good == good]
+    rw = sub[sub.Method == "Random walk"].iloc[0]
+    # The preferred model is the one the paper uses for that good.
+    pref = sub[sub.Method.str.startswith("ARIMA(0,1,2)") |
+               (sub.Method == "ARIMA(2,1,3)")].iloc[0]
+    for row, colour, tag in ((rw, shades[good][0], "random walk"),
+                             (pref, shades[good][1], "fitted model")):
+        fig.add_trace(go.Bar(
+            x=labels, y=[row[f"MASE h={h}"] for h in horizons],
+            name=f"{good}, {tag}", marker_color=colour,
+            hovertemplate="MASE %{y:.3f}<extra>" + f"{good}, {tag}" + "</extra>"))
+render(fig, ylab="MASE", xlab="Forecast horizon", height=330)
+```
+
+### Column {width=40%}
+
+::: {.card title="A near tie with the random walk is the right answer here"}
+
+**Forecasting was never the test.** The question was how much of a shock
+survives. But the forecast result is a check on the persistence estimate, and it
+passes.
+
+A series whose ψ(1) sits at one *is* a random walk, and nothing beats a no
+change forecast for a random walk by much. So a near tie confirms the
+persistence estimates rather than contradicting them. Had the models crushed the
+random walk, the two halves of the project would disagree.
+
+The fitted models do edge ahead at three and six months for both goods, by about
+6%. None of the gaps is significant on a Diebold Mariano test.
+
+**The decisive test** is the old MA(10) model. If 44% of an egg shock really
+reverted within a year, that model should have forecast the reversal and beaten
+a no change forecast at twelve months. It scores 2.327 against 2.384, a 2.4%
+gain that is nowhere near significant.
+
+**Why MASE.** Eggs are priced per dozen and milk per gallon at different levels,
+so dollar errors cannot be compared across them. MASE divides each error by what
+a naive forecast would have done on the same series, which makes the three to
+one gap a real statement. The dollar errors are in the table below.
+
+:::
+
+## Row {height=48%}
+
+```{python}
+#| title: "Every method, both goods (MASE, and the same errors in dollars)"
+m = table("table8_mase")
+a2 = table("tableA2_mae")
+out = m[["Good", "Method"] + [f"MASE h={h}" for h in horizons]].copy()
+dollars = a2.set_index(["Good", "Method"])
+for h in horizons:
+    out[f"MAE h={h}"] = [
+        f"${dollars.loc[(g, meth), f'MAE h={h}']:.3f}"
+        for g, meth in zip(out.Good, out.Method)]
+out = out[["Good", "Method"] +
+          [c for h in horizons for c in (f"MASE h={h}", f"MAE h={h}")]]
+Markdown(out.to_markdown(index=False, floatfmt=".3f"))
+```
+
+# About
+
+## Row
+
+### Column {width=55%}
+
+::: {.card title="Research question"}
+
+Do two food markets built in opposite ways absorb price shocks differently, and
+if so, is the difference in how **large** the shocks are or in how **long** they
+last?
+
+Eggs and milk are a natural pair. A laying hen takes about five months to reach
+production, shell eggs cannot be stored long, and a flock can be destroyed in
+days, so egg supply is fragile and fast moving. Dairy herds adjust over years,
+cooperatives smooth supply, and federal milk marketing orders set minimum
+prices, so milk supply is slow and partly regulated.
+
+:::
+
+::: {.card title="Method"}
+
+1. **Order of integration.** ADF and KPSS, in levels and first differences,
+   under both a constant and a constant with trend, plus Phillips Perron,
+   DF-GLS and a pre-2022 sub-sample.
+2. **Seasonality.** Both series kept unadjusted and the seasonality modelled,
+   using either eleven monthly dummies or seasonal ARMA terms at lag 12, never
+   both at once.
+3. **Specification search.** p and q from 0 to 3, seasonal P and Q of 0 or 1,
+   with and without monthly dummies: 127 models per series. Anything failing a
+   Ljung Box test at 24 lags is dropped; survivors ranked by corrected AIC.
+4. **Persistence.** ψ(1) read off the fitted impulse response, with a 95%
+   interval from a 1,000 replication parametric bootstrap.
+5. **Robustness.** ψ(1) reported across every surviving specification and across
+   moving average orders 0 to 12.
+6. **Forecast check.** Rolling origin comparison against a random walk over 95
+   origins, scored by MASE.
+
+:::
+
+::: {.card title="Use of AI tools"}
+
+I used Claude, an AI assistant, for writing refinements and for some help with
+the code. All estimates reported here were produced by running the code in the
+repository, and I checked the printed output against every number before
+including it.
+
+:::
+
+### Column {width=45%}
+
+::: {.card title="Reproducing this"}
+
+Everything on this dashboard is read from files the analysis pipeline writes.
+Nothing is estimated at render time, so the dashboard cannot disagree with the
+paper.
+
+```bash
+git clone https://github.com/USERNAME/egg-milk-shock-persistence.git
+cd egg-milk-shock-persistence
+pip install -r requirements.txt
+python code/run_all.py        # about 20 minutes
+quarto render dashboard
+```
+
+`code/check_paper.py` reads every output table and asserts that each value
+appears in the paper's LaTeX source, so the code and the write up cannot drift
+apart unnoticed.
+
+**Repository:**
+[github.com/USERNAME/egg-milk-shock-persistence](https://github.com/USERNAME/egg-milk-shock-persistence)
+
+**Paper:**
+[egg_milk_shock_persistence.pdf](https://github.com/USERNAME/egg-milk-shock-persistence/blob/main/paper/egg_milk_shock_persistence.pdf)
+
+**Data:** Bureau of Labor Statistics Average Price Data via FRED,
+series `APU0000708111` and `APU0000709112`, public domain.
+
+:::

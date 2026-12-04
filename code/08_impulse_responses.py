@@ -134,6 +134,32 @@ def difference_table(store) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def band_table(store) -> pd.DataFrame:
+    """Tabulate the impulse response and its bootstrap band at every horizon.
+
+    Written to output/tables/irf_bands.csv so that anything downstream, in
+    particular the Quarto dashboard, can redraw Figure 3 without needing the
+    bootstrap draws themselves.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Columns: good, horizon (months), response (percent), lower, upper.
+    """
+    rows = []
+    for good in ("eggs", "milk"):
+        point, draws = store[f"{good}_point"], store[f"{good}_draws"]
+        for h in range(len(point)):
+            rows.append({
+                "good": good,
+                "horizon": h,
+                "response_pct": point[h],
+                "lower_pct": np.percentile(draws[:, h], 2.5),
+                "upper_pct": np.percentile(draws[:, h], 97.5),
+            })
+    return pd.DataFrame(rows)
+
+
 def main() -> None:
     banner("08  IMPULSE RESPONSES  (paper Figure 3, Table 7)")
     store = load_bootstrap()
@@ -154,6 +180,11 @@ def main() -> None:
     print("\nTable 7: difference between the two responses")
     print(table7.to_string(index=False))
     write_table("table7_irf_difference", table7)
+
+    # The bands at every horizon, written out as a plain table. The figure
+    # above is a static PNG, but the dashboard needs the underlying numbers,
+    # and bootstrap_irf.npz is a generated file that is not committed.
+    write_table("irf_bands", band_table(store), float_format="%.4f")
 
     path = make_figure(store)
     print(f"\n  wrote {path}")

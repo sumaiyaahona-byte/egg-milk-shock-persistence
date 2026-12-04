@@ -14,9 +14,12 @@ venv/
 *.toc
 *.synctex.gz
 
-# Quarto build artefacts (the rendered site is published by GitHub Actions)
+# Quarto build artefacts. The rendered site is produced by the GitHub Actions
+# workflow and published to the gh-pages branch, so it is not committed here.
 dashboard/.quarto/
+dashboard/_site/
 dashboard/*_files/
+dashboard/index_files/
 
 # OS
 .DS_Store

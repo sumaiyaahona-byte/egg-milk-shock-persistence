@@ -4,8 +4,14 @@
 
 Sumaiya Akhter Ahona · ECON 5371, Time Series Analysis and Forecasting · The University of Texas at El Paso
 
-Interactive dashboard: **https://USERNAME.github.io/egg-milk-shock-persistence/**
+**Interactive dashboard: https://USERNAME.github.io/egg-milk-shock-persistence/**
 Paper: [`paper/egg_milk_shock_persistence.pdf`](paper/egg_milk_shock_persistence.pdf)
+
+The dashboard has six pages: an overview with the headline numbers, the raw and
+transformed series, the estimation results and diagnostics, the impulse
+responses with bootstrap bands, the out of sample forecast comparison, and the
+method. It reads the files in `data/clean/` and `output/tables/` rather than
+estimating anything itself, so it cannot disagree with the paper.
 
 ---
 

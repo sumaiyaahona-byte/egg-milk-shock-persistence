@@ -1,0 +1,38 @@
+project:
+  type: website
+  output-dir: _site
+  # Everything the dashboard reads lives one level up, in data/clean and
+  # output/tables. Quarto only copies files from inside this folder into the
+  # rendered site, so the .qmd reads those paths at render time and embeds the
+  # numbers in the page rather than linking out to them.
+
+website:
+  title: "Egg and Milk Price Shocks"
+  description: >
+    How US retail egg and milk prices absorb shocks, 2000 to 2026.
+    ECON 5371 research project.
+  open-graph: true
+  navbar:
+    background: primary
+    left:
+      - text: "Dashboard"
+        href: index.qmd
+    right:
+      - icon: github
+        href: https://github.com/USERNAME/egg-milk-shock-persistence
+        aria-label: Source code on GitHub
+
+format:
+  dashboard:
+    theme: cosmo
+    nav-buttons:
+      - icon: file-earmark-pdf
+        href: https://github.com/USERNAME/egg-milk-shock-persistence/blob/main/paper/egg_milk_shock_persistence.pdf
+        aria-label: Read the paper
+    scrolling: false
+    expandable: true
+
+execute:
+  echo: false        # show results, not the plumbing
+  warning: false
+  freeze: false
