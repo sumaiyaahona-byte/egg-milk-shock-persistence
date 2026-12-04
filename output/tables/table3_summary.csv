@@ -1,0 +1,12 @@
+Statistic,"Eggs, level ($/dozen)","Milk, level ($/gallon)","Eggs, log change (%)","Milk, log change (%)"
+Observations,320.000,320.000,319.000,319.000
+Mean,1.836,3.378,0.265,0.131
+Median,1.679,3.313,,
+Standard deviation,0.804,0.433,7.658,2.106
+Coefficient of variation (%),43.810,12.817,,
+Minimum,0.838,2.656,-20.791,-7.430
+Maximum,6.227,4.317,28.061,14.932
+Skewness,2.117,0.306,0.166,1.161
+Excess kurtosis,6.334,-0.926,1.221,9.264
+"Autocorrelation, lag 1",,,0.080,0.294
+"Autocorrelation, lag 2",,,0.143,0.025

@@ -1,0 +1,16 @@
+\begin{tabular}{llrrlrrlrrlrrl}
+\toprule
+Good & Method & MASE h=1 & MAE h=1 ($) & sig h=1 & MASE h=3 & MAE h=3 ($) & sig h=3 & MASE h=6 & MAE h=6 ($) & sig h=6 & MASE h=12 & MAE h=12 ($) & sig h=12 \\
+\midrule
+Eggs & Random walk & 0.487 & 0.129 &  & 1.146 & 0.310 &  & 1.810 & 0.482 &  & 2.384 & 0.631 &  \\
+Eggs & MA(10), the earlier model & 0.509 & 0.132 &  & 1.143 & 0.303 &  & 1.809 & 0.468 &  & 2.327 & 0.597 &  \\
+Eggs & MA(10) with monthly dummies & 0.495 & 0.126 &  & 1.064 & 0.281 &  & 1.717 & 0.449 &  & 2.410 & 0.635 &  \\
+Eggs & ARIMA(0,1,2) with monthly dummies & 0.487 & 0.125 &  & 1.057 & 0.283 &  & 1.697 & 0.450 &  & 2.427 & 0.649 &  \\
+Eggs & Seasonal ARIMA & 0.487 & 0.128 &  & 1.076 & 0.290 &  & 1.718 & 0.458 &  & 2.442 & 0.653 &  \\
+Milk & Random walk & 0.161 & 0.042 &  & 0.331 & 0.087 &  & 0.517 & 0.136 &  & 0.817 & 0.213 &  \\
+Milk & MA(5), the earlier model & 0.169 & 0.044 &  & 0.325 & 0.085 &  & 0.508 & 0.134 &  & 0.813 & 0.213 &  \\
+Milk & ARIMA(2,1,3) & 0.172 & 0.045 &  & 0.319 & 0.084 &  & 0.509 & 0.134 &  & 0.810 & 0.212 &  \\
+Milk & ARIMA(2,1,3) with monthly dummies & 0.184 & 0.048 & + & 0.337 & 0.089 &  & 0.487 & 0.128 &  & 0.803 & 0.210 &  \\
+Milk & Seasonal ARIMA & 0.156 & 0.041 &  & 0.316 & 0.083 &  & 0.505 & 0.133 &  & 0.802 & 0.210 &  \\
+\bottomrule
+\end{tabular}

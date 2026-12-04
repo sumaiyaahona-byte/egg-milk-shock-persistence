@@ -1,0 +1,9 @@
+Series,Base order,Seasonality handled by,psi(1),AICc,Ljung Box p
+Eggs,"ARIMA(0, 1, 2)",Nothing,1.198,-734.600,0.006
+Eggs,"ARIMA(0, 1, 2)",Monthly dummies,1.195,-781.500,0.234
+Eggs,"ARIMA(0, 1, 2)",Seasonal ARMA at lag 12,1.870,-766.000,0.258
+Eggs,"ARIMA(0, 1, 2)",Both at the same time,0.064,-794.000,0.168
+Milk,"ARIMA(2, 1, 3)",Nothing,1.396,-1585.700,0.116
+Milk,"ARIMA(2, 1, 3)",Monthly dummies,1.313,-1580.700,0.002
+Milk,"ARIMA(2, 1, 3)",Seasonal ARMA at lag 12,1.301,-1582.300,0.118
+Milk,"ARIMA(2, 1, 3)",Both at the same time,0.487,-1589.600,0.008
