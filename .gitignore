@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# LaTeX build artefacts (the compiled PDF in paper/ IS committed)
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# Quarto build artefacts (the rendered site is published by GitHub Actions)
+dashboard/.quarto/
+dashboard/*_files/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated intermediate: large binary of bootstrap draws, rebuilt by step 06
+output/bootstrap_irf.npz
