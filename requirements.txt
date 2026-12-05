@@ -1,10 +1,41 @@
-# Exact versions used to produce every number in the paper.
-# Install with:  pip install -r requirements.txt
-# Python 3.13.18
+# Exact versions used to produce every number in the paper and to render the
+# dashboard. Python 3.13.18.
+#
+#   pip install -r requirements.txt
+#
+# The versions are pinned rather than given as minimums on purpose. The unit
+# root tests and the summary statistics are identical on older releases, but
+# the ARMA models are not: statsmodels 0.14 converges to slightly different
+# estimates for the milk model and its Ljung Box p-value lands near the 0.05
+# screening threshold, which can change which specification is selected. The
+# conclusions are the same either way; the numbers in the paper are these.
+#
+# Python 3.8, 3.9 and 3.10 are too old for these releases. If your environment
+# is on one of those, see the "Something went wrong" section of README.md.
 
+# --- analysis -------------------------------------------------------------
 numpy==2.5.3
 pandas==3.0.5
 scipy==1.18.1
 statsmodels==0.15.0
 matplotlib==3.11.2
 arch==9.0.0
+
+# --- writing the output tables -------------------------------------------
+# pandas uses jinja2 for DataFrame.to_latex and tabulate for to_markdown.
+# Neither is installed with pandas itself, and without them scripts 02 onward
+# fail at the point where they write their tables.
+jinja2==3.1.6
+tabulate==0.10.0
+
+# --- rendering the Quarto dashboard --------------------------------------
+# Quarto executes dashboard/index.qmd through a Jupyter kernel, so these are
+# needed by `quarto render dashboard` and by the GitHub Actions workflow that
+# publishes the site. They are not needed to run the analysis.
+plotly==7.2.0
+pyyaml==6.0.3
+ipykernel==7.4.0
+nbclient==0.11.0
+nbformat==5.11.1
+jupyter-client==8.10.0
+jupyter-core==5.9.1

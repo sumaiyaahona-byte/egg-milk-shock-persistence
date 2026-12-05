@@ -106,6 +106,9 @@ Python **3.13.18**. Exact package versions, which are also in
 | `statsmodels` | 0.15.0 | SARIMAX, ADF, KPSS, Ljung Box, Diebold Mariano |
 | `matplotlib` | 3.11.2 | all three figures |
 | `arch` | 9.0.0 | Phillips Perron and DF-GLS unit root tests |
+| `jinja2` | 3.1.6 | pandas needs it for `DataFrame.to_latex` |
+| `tabulate` | 0.10.0 | pandas needs it for `DataFrame.to_markdown` |
+| `plotly`, `pyyaml`, `ipykernel`, `nbclient`, `nbformat`, `jupyter-client`, `jupyter-core` | see `requirements.txt` | rendering the Quarto dashboard only |
 
 Rendering the dashboard additionally needs **Quarto 1.5 or later**
 (<https://quarto.org/docs/download/>). Rebuilding the paper from source needs a
@@ -115,9 +118,45 @@ so this is optional.
 ```bash
 git clone https://github.com/USERNAME/egg-milk-shock-persistence.git
 cd egg-milk-shock-persistence
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+With conda instead of venv, **make a new environment rather than reusing one**.
+An existing environment built for something else is the most likely thing to
+break this project:
+
+```bash
+conda create -n econ5371 python=3.13 -y
+conda activate econ5371
+pip install -r requirements.txt
+```
+
+### Something went wrong
+
+**`ImportError: dlopen(... scipy/sparse/_sparsetools ...): Symbol not found`,
+or any `Symbol not found` / `incompatible library version` on import.**
+The conda environment is broken: a compiled package was built against a newer
+C++ runtime than the one the environment ships. It has nothing to do with this
+project's code, and reinstalling the package inside that environment usually
+does not fix it. Make a clean environment with the conda block above and run
+from there. Do not try to repair an environment you use for something else,
+such as a TensorFlow install, because the fix tends to break the other thing.
+
+**`ModuleNotFoundError: No module named 'statsmodels'` (or numpy, pandas, arch).**
+The environment where `pip install -r requirements.txt` ran is not the one
+running the script. Check with `which python` and `which pip`; inside an
+activated environment both should point into it.
+
+**`Missing optional dependency 'Jinja2'` or `'tabulate'`.**
+Install from `requirements.txt` rather than installing packages by hand.
+pandas needs jinja2 to write the LaTeX tables and tabulate to write the
+markdown ones, and neither comes with pandas.
+
+**The install itself fails, with `requires Python >=3.11` or no matching
+distribution.** The environment is on an older Python. These versions need
+Python 3.11 or later and were produced on 3.13; `python --version` will say
+which one you are on.
 
 ---
 
@@ -160,11 +199,19 @@ those files are the numbers in the paper.
 - **The random seed is fixed** at `SEED = 11` in `code/utils.py`, so the
   bootstrap intervals reproduce to the last digit. Changing it moves the
   interval endpoints by a few thousandths and changes no conclusion.
-- **Package versions matter for two rows of Table 4.** The two specifications
-  that model seasonality twice sit on the invertibility boundary, where the
-  likelihood is flat and different optimiser versions settle at different local
-  optima. Those are the rows the paper rejects, and the instability is itself
-  part of the argument for rejecting them. Every other number is stable.
+- **Use the pinned versions.** Checked against an older stack (Python 3.11,
+  numpy 1.26, pandas 2.2, statsmodels 0.14.2), the unit root tests, the summary
+  statistics and the seasonality tests come out bit for bit identical, but the
+  ARMA estimates do not. statsmodels 0.14 converges slightly differently for the
+  milk model and puts its Ljung Box p-value at 0.039 rather than 0.116, which is
+  on the wrong side of the 0.05 screen and could change which specification is
+  selected. The conclusions hold either way; the numbers in the paper are the
+  pinned ones.
+- **Two rows of Table 4 are unstable by nature.** The specifications that model
+  seasonality twice sit on the invertibility boundary, where the likelihood is
+  flat and different optimiser versions settle at different local optima. Those
+  are the rows the paper rejects, and the instability is itself part of the
+  argument for rejecting them.
 - **Do not re-run step 00 before replicating.** It will pull months published
   after August 2026 and the estimates will shift slightly.
 
