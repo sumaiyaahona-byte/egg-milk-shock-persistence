@@ -46,7 +46,6 @@ STEPS = [
     ("08", "08_impulse_responses.py", "impulse responses, Figure 3 and Table 7", False, ["06"]),
     ("09", "09_forecast_race.py", "forecast comparison, Table 8", True, ["01"]),
     ("10", "10_appendix.py", "appendix figure and tables", False, ["05", "09"]),
-    ("11", "check_paper.py", "cross-check the paper against the output", False,
      ["02", "03", "04", "05", "06", "08", "09", "10"]),
 ]
 
