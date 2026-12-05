@@ -5,7 +5,7 @@
 Sumaiya Akhter Ahona · ECON 5371, Time Series Analysis and Forecasting · The University of Texas at El Paso
 
 **Interactive dashboard: https://sumaiyaahona-byte.github.io/egg-milk-shock-persistence/**
-Paper: [`paper/egg_milk_shock_persistence.pdf`](paper/egg_milk_shock_persistence.pdf)
+
 
 The dashboard has six pages: an overview with the headline numbers, the raw and
 transformed series, the estimation results and diagnostics, the impulse
@@ -237,8 +237,7 @@ those files are the numbers in the paper.
 │   ├── utils.py                 shared helpers: psi(1), AICc, Ljung Box, paths
 │   ├── 00_download_data.py      optional: refetch from FRED
 │   ├── 01_clean_data.py  …  10_appendix.py
-│   ├── check_paper.py           verifies the paper matches the output tables
-│   └── run_all.py               runs the whole pipeline
+│   └── run_all.py           runs the whole pipeline
 │
 ├── output/
 │   ├── figures/               the four figures in the paper
@@ -250,9 +249,10 @@ those files are the numbers in the paper.
 │   ├── egg_milk_shock_persistence.tex    LaTeX source
 │   └── references.bib                    bibliography
 │
-└── dashboard/                 Quarto dashboard, deployed to GitHub Pages
+└── docs/                 Quarto dashboard, deployed to GitHub Pages
     ├── index.qmd
-    └── _quarto.yml
+    └── site_libs/
+        
 ```
 
 ---
