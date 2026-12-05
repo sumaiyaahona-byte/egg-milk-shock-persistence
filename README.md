@@ -116,7 +116,7 @@ LaTeX distribution with `pdflatex` and `bibtex`; the compiled PDF is committed,
 so this is optional.
 
 ```bash
-git clone https://github.com/USERNAME/egg-milk-shock-persistence.git
+git clone https://github.com/sumaiyaahona-byte/egg-milk-shock-persistence.git
 cd egg-milk-shock-persistence
 python3 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
