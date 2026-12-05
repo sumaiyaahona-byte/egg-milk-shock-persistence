@@ -278,18 +278,6 @@ those files are the numbers in the paper.
 6. **Forecast check.** A rolling origin comparison against a random walk, scored
    by MASE, tests whether the estimated dynamics show up out of sample.
 
----
 
-## 7. Use of AI tools
 
-I used Claude, an AI assistant, for writing refinements and for some help with
-the code. All estimates reported in the paper were produced by running the code
-in this repository, and I checked the printed output against every number in the
-text before including it.
 
----
-
-## 8. Licence
-
-Code is released under the MIT Licence. The underlying price data are US
-government work and are in the public domain.
