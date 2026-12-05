@@ -4,7 +4,7 @@
 
 Sumaiya Akhter Ahona · ECON 5371, Time Series Analysis and Forecasting · The University of Texas at El Paso
 
-**Interactive dashboard: https://USERNAME.github.io/egg-milk-shock-persistence/**
+**Interactive dashboard: https://sumaiyaahona-byte.github.io/egg-milk-shock-persistence/**
 Paper: [`paper/egg_milk_shock_persistence.pdf`](paper/egg_milk_shock_persistence.pdf)
 
 The dashboard has six pages: an overview with the headline numbers, the raw and
